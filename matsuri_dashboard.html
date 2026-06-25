@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>まつり販売分析ダッシュボード 2026</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #f7f8fa;
+    --card: #ffffff;
+    --border: #e4e6eb;
+    --text-main: #1a1d23;
+    --text-sub: #6b7280;
+    --blue: #2563eb;
+    --green: #059669;
+    --amber: #d97706;
+    --purple: #7c3aed;
+    --coral: #dc2626;
+    --gray: #9ca3af;
+    --blue-light: #2563ebcc;
+    --green-light: #059669cc;
+    --amber-light: #d97706cc;
+    --purple-light: #7c3aedcc;
+    --coral-light: #dc2626cc;
+    --gray-light: #9ca3afcc;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+    background: var(--bg);
+    color: var(--text-main);
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 1.25rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  header h1 {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-main);
+    letter-spacing: -0.01em;
+  }
+
+  header .date {
+    font-size: 12px;
+    color: var(--text-sub);
+    background: var(--bg);
+    padding: 4px 10px;
+    border-radius: 6px;
+  }
+
+  .nav-wrap {
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .nav-wrap nav {
+    display: inline-flex;
+    gap: 0;
+  }
+
+  .nav-wrap button {
+    font-size: 13px;
+    padding: 12px 16px;
+    border: none;
+    background: transparent;
+    color: var(--text-sub);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: color .15s, border-color .15s;
+    white-space: nowrap;
+  }
+
+  .nav-wrap button:hover { color: var(--text-main); }
+  .nav-wrap button.active {
+    color: var(--blue);
+    border-bottom-color: var(--blue);
+    font-weight: 600;
+  }
+
+  main { padding: 1.5rem 2rem 3rem; max-width: 1400px; margin: 0 auto; }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .section-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-main);
+    margin-bottom: 1.25rem;
+  }
+
+  .metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+
+  .metric {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1rem 1.25rem;
+  }
+
+  .metric .label {
+    font-size: 11px;
+    color: var(--text-sub);
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+
+  .metric .value {
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--text-main);
+    line-height: 1;
+  }
+
+  .metric .sub {
+    font-size: 11px;
+    color: var(--text-sub);
+    margin-top: 5px;
+  }
+
+  .metric.highlight { border-left: 3px solid var(--blue); }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem 1.5rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-sub);
+    margin-bottom: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 10px;
+    font-size: 12px;
+    color: var(--text-sub);
+  }
+
+  .legend span {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .legend i {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .chart-wrap { position: relative; width: 100%; }
+
+  .grid2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.25rem;
+    margin-bottom: 1.25rem;
+  }
+
+  @media (max-width: 700px) {
+    header { padding: 1rem; }
+    main { padding: 1rem 1rem 2rem; }
+    .nav-wrap { padding: 0 1rem; }
+    .grid2 { grid-template-columns: 1fr; }
+    .metrics { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏮 まつり販売分析ダッシュボード 2026</h1>
+  <span class="date">2026年6月6日・7日</span>
+</header>
+
+<div class="nav-wrap">
+  <nav>
+    <button class="active" onclick="show('kyoten', this)">拠点別実績</button>
+    <button onclick="show('tanto', this)">担当別実績</button>
+    <button onclick="show('target', this)">目標対比</button>
+    <button onclick="show('lastyear', this)">昨年対比</button>
+    <button onclick="show('daily', this)">日別販売額</button>
+    <button onclick="show('dailyKumi', this)">日別組数・人数</button>
+    <button onclick="show('shiresaki', this)">仕入先分析</button>
+    <button onclick="show('shiresakiTarget', this)">仕入先目標対比</button>
+    <button onclick="show('shiresakiLast', this)">仕入先昨年対比</button>
+  </nav>
+</div>
+
+<main>
+
+  <!-- 拠点別実績 -->
+  <div id="kyoten" class="section active">
+    <p class="section-title">拠点別 販売実績</p>
+    <div class="metrics">
+      <div class="metric highlight"><div class="label">総販売額</div><div class="value">3.27億</div><div class="sub">目標 3.14億</div></div>
+      <div class="metric"><div class="label">目標達成率</div><div class="value">104%</div><div class="sub">目標比</div></div>
+      <div class="metric"><div class="label">実績組数</div><div class="value">788組</div><div class="sub">目標 705組（112%）</div></div>
+      <div class="metric"><div class="label">実績人数</div><div class="value">1,650人</div><div class="sub">目標 1,598人（103%）</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">拠点別 販売額 vs 目標</div>
+      <div class="legend">
+        <span><i style="background:var(--blue)"></i>販売額</span>
+        <span><i style="background:var(--green);opacity:.6"></i>目標</span>
+      </div>
+      <div class="chart-wrap" style="height:360px"><canvas id="kyotenChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- 担当別実績 -->
+  <div id="tanto" class="section">
+    <p class="section-title">担当別 販売実績（上位15名）</p>
+    <div class="card">
+      <div class="card-title">担当者別 販売額ランキング</div>
+      <div class="chart-wrap" style="height:580px"><canvas id="tantoChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- 目標対比 -->
+  <div id="target" class="section">
+    <p class="section-title">拠点別 目標達成率</p>
+    <div class="metrics">
+      <div class="metric highlight"><div class="label">全体達成率（販売額）</div><div class="value">104%</div></div>
+      <div class="metric"><div class="label">組数達成率</div><div class="value">112%</div></div>
+      <div class="metric"><div class="label">人数達成率</div><div class="value">103%</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">拠点別 達成率（緑＝達成 / 赤＝未達）</div>
+      <div class="chart-wrap" style="height:360px"><canvas id="targetChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- 昨年対比 -->
+  <div id="lastyear" class="section">
+    <p class="section-title">担当別 昨年実績対比</p>
+    <div class="card">
+      <div class="card-title">今年 vs 昨年 販売額</div>
+      <div class="legend">
+        <span><i style="background:var(--blue)"></i>今年実績</span>
+        <span><i style="background:var(--gray)"></i>昨年実績</span>
+      </div>
+      <div class="chart-wrap" style="height:540px"><canvas id="lastyearChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- 日別販売額 -->
+  <div id="daily" class="section">
+    <p class="section-title">拠点別 日別販売額</p>
+    <div class="metrics">
+      <div class="metric"><div class="label">前売販売額計</div><div class="value">0.77億</div><div class="sub">構成比 23%</div></div>
+      <div class="metric"><div class="label">6日販売額計</div><div class="value">1.27億</div><div class="sub">構成比 39%</div></div>
+      <div class="metric"><div class="label">7日販売額計</div><div class="value">1.23億</div><div class="sub">構成比 38%</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">拠点別 前売・6日・7日 積み上げ</div>
+      <div class="legend">
+        <span><i style="background:var(--blue)"></i>前売</span>
+        <span><i style="background:var(--green)"></i>6日</span>
+        <span><i style="background:var(--amber)"></i>7日</span>
+      </div>
+      <div class="chart-wrap" style="height:380px"><canvas id="dailyChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- 日別組数・人数 -->
+  <div id="dailyKumi" class="section">
+    <p class="section-title">拠点別 日別組数・人数</p>
+    <div class="metrics">
+      <div class="metric"><div class="label">6日 合計組数</div><div class="value">425組</div></div>
+      <div class="metric"><div class="label">7日 合計組数</div><div class="value">350組</div></div>
+      <div class="metric"><div class="label">6日 合計人数</div><div class="value">822人</div></div>
+      <div class="metric"><div class="label">7日 合計人数</div><div class="value">801人</div></div>
+    </div>
+
+    <!-- 上段：組数 -->
+    <div class="card">
+      <div class="card-title">▌ 拠点別 組数（6日・7日）</div>
+      <div class="legend">
+        <span><i style="background:var(--blue)"></i>6日組数</span>
+        <span><i style="background:var(--green)"></i>7日組数</span>
+      </div>
+      <div class="chart-wrap" style="height:280px"><canvas id="kumiChart"></canvas></div>
+    </div>
+
+    <!-- 下段：人数 -->
+    <div class="card">
+      <div class="card-title">▌ 拠点別 人数（6日・7日）</div>
+      <div class="legend">
+        <span><i style="background:var(--purple)"></i>6日人数</span>
+        <span><i style="background:var(--amber)"></i>7日人数</span>
+      </div>
+      <div class="chart-wrap" style="height:280px"><canvas id="ninzuChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">▌ 担当別 組数内訳（合計上位15名）</div>
+      <div class="legend">
+        <span><i style="background:var(--blue)"></i>6日</span>
+        <span><i style="background:var(--green)"></i>7日</span>
+      </div>
+      <div class="chart-wrap" style="height:540px"><canvas id="tantoKumiChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- 仕入先分析 -->
+  <div id="shiresaki" class="section">
+    <p class="section-title">仕入先別 販売金額分析（上位15社）</p>
+    <div class="metrics">
+      <div class="metric highlight"><div class="label">仕入先総販売額</div><div class="value">3.27億</div></div>
+      <div class="metric"><div class="label">取引仕入先数</div><div class="value">46社</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">仕入先別 販売額ランキング</div>
+      <div class="chart-wrap" style="height:580px"><canvas id="shiresakiChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- 仕入先目標対比 -->
+  <div id="shiresakiTarget" class="section">
+    <p class="section-title">仕入先別 目標対比（目標あり上位15社）</p>
+    <div class="card">
+      <div class="card-title">販売額 vs 目標</div>
+      <div class="legend">
+        <span><i style="background:var(--blue)"></i>販売額</span>
+        <span><i style="background:var(--green);opacity:.6"></i>目標</span>
+      </div>
+      <div class="chart-wrap" style="height:580px"><canvas id="shiresakiTargetChart"></canvas></div>
+    </div>
+  </div>
+
+  <!-- 仕入先昨年対比 -->
+  <div id="shiresakiLast" class="section">
+    <p class="section-title">仕入先別 昨年対比（昨年実績あり上位15社）</p>
+    <div class="card">
+      <div class="card-title">今年 vs 昨年 販売額</div>
+      <div class="legend">
+        <span><i style="background:var(--blue)"></i>今年実績</span>
+        <span><i style="background:var(--gray)"></i>昨年実績</span>
+      </div>
+      <div class="chart-wrap" style="height:580px"><canvas id="shiresakiLastChart"></canvas></div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+const fmt = v => v >= 100000000 ? (v/100000000).toFixed(1)+'億' : v >= 10000 ? Math.round(v/10000)+'万' : v.toLocaleString();
+
+// ===== データ =====
+const kyoten = [
+  {n:'日光',    sales:19718496, target:15000000, mae:836132,   d6:12181364, d7:6701000,   k6:20, k7:17, p6:49,  p7:46},
+  {n:'足利',    sales:13432956, target:12500000, mae:1146976,  d6:8243905,  d7:4042075,   k6:25, k7:17, p6:42,  p7:42},
+  {n:'水戸',    sales:3812585,  target:3500000,  mae:2699698,  d6:0,        d7:1112887,   k6:3,  k7:5,  p6:3,   p7:11},
+  {n:'真岡',    sales:50653522, target:34000000, mae:26748912, d6:8851226,  d7:15053384,  k6:32, k7:31, p6:64,  p7:69},
+  {n:'小山',    sales:34762375, target:32000000, mae:18507434, d6:7329194,  d7:8925747,   k6:27, k7:24, p6:38,  p7:48},
+  {n:'鹿沼',    sales:20098729, target:27000000, mae:461500,   d6:13852545, d7:5784684,   k6:41, k7:40, p6:94,  p7:86},
+  {n:'住宅一課',sales:2988733,  target:4000000,  mae:428460,   d6:1237040,  d7:1323233,   k6:13, k7:8,  p6:24,  p7:25},
+  {n:'住宅二課',sales:10650123, target:12000000, mae:478900,   d6:6554033,  d7:3617190,   k6:25, k7:15, p6:43,  p7:38},
+  {n:'那須',    sales:41143588, target:40000000, mae:3531463,  d6:19827713, d7:17784412,  k6:63, k7:50, p6:112, p7:107},
+  {n:'一部一課',sales:18019549, target:20000000, mae:1789530,  d6:7298180,  d7:8931839,   k6:49, k7:28, p6:92,  p7:69},
+  {n:'一部二課',sales:41074404, target:35000000, mae:5837177,  d6:19516832, d7:15720395,  k6:33, k7:25, p6:58,  p7:53},
+  {n:'一部三課',sales:44272868, target:34000000, mae:10484289, d6:12664160, d7:21124419,  k6:35, k7:28, p6:69,  p7:62},
+  {n:'第二部',  sales:20919095, target:40000000, mae:3864143,  d6:7632130,  d7:9422822,   k6:45, k7:48, p6:92,  p7:108},
+  {n:'空調',    sales:2856360,  target:3000000,  mae:0,        d6:464350,   d7:2392010,   k6:6,  k7:9,  p6:14,  p7:20},
+  {n:'環境',    sales:1422338,  target:1800000,  mae:0,        d6:919350,   d7:502988,    k6:8,  k7:5,  p6:28,  p7:17},
+];
+
+const tanto = [
+  {n:'神野',       sales:21639294, prev:15552251},
+  {n:'慶野',       sales:21218582, prev:5087089},
+  {n:'堀川',       sales:17616016, prev:10310771},
+  {n:'金野',       sales:16803386, prev:11793839},
+  {n:'福冨',       sales:16699895, prev:23269936},
+  {n:'菊地(那須)', sales:13868498, prev:10280188},
+  {n:'今井',       sales:14232812, prev:10503868},
+  {n:'山田',       sales:12527627, prev:8560103},
+  {n:'臼井',       sales:12045252, prev:5879507},
+  {n:'塚田',       sales:12059474, prev:10163080},
+  {n:'斉藤(一二)', sales:11808082, prev:14400492},
+  {n:'河津',       sales:10765289, prev:7319738},
+  {n:'榎本',       sales:8984408,  prev:10723314},
+  {n:'大矢',       sales:8603090,  prev:6836712},
+  {n:'大津留',     sales:8109392,  prev:3549945},
+].sort((a,b)=>b.sales-a.sales);
+
+const lastYearData = tanto.filter(t=>t.prev>0).sort((a,b)=>b.sales-a.sales).slice(0,15);
+
+const tantoDaily = [
+  {n:'大矢',       k6:16, k7:23},
+  {n:'河津',       k6:20, k7:12},
+  {n:'岡崎',       k6:19, k7:11},
+  {n:'井上',       k6:13, k7:16},
+  {n:'渡邊',       k6:17, k7:12},
+  {n:'平野',       k6:16, k7:11},
+  {n:'櫻井(第二)', k6:14, k7:13},
+  {n:'齊藤(第二)', k6:15, k7:12},
+  {n:'内藤',       k6:12, k7:14},
+  {n:'齋藤(鹿沼)',k6:12, k7:13},
+  {n:'榎本',       k6:14, k7:11},
+  {n:'菊地(那須)', k6:9,  k7:15},
+  {n:'臼井',       k6:14, k7:9},
+  {n:'福冨',       k6:16, k7:7},
+  {n:'大房',       k6:12, k7:9},
+];
+
+const shiresaki = [
+  {n:'昭栄電気工具',   sales:49088370, target:30000000, prev:52772286},
+  {n:'パナソニックEW', sales:29058005, target:5200000,  prev:22296950},
+  {n:'フジデン',       sales:28643642, target:15000000, prev:15264191},
+  {n:'三菱電機住環境', sales:28532806, target:25500000, prev:27241644},
+  {n:'三金',           sales:22175623, target:12000000, prev:12231161},
+  {n:'住電HST',        sales:20436667, target:500000,   prev:0},
+  {n:'泉州電業',       sales:18875778, target:5000000,  prev:14381431},
+  {n:'因幡北関東',     sales:14564595, target:0,        prev:0},
+  {n:'ダイキンHVAC',  sales:11893500, target:14000000, prev:13432980},
+  {n:'因幡電機産業',   sales:10524983, target:10000000, prev:24725959},
+  {n:'日東工業',       sales:8976933,  target:1000000,  prev:9004214},
+  {n:'パナソニックMJ', sales:8302762,  target:8000000,  prev:12798522},
+  {n:'東芝ライテック', sales:6536215,  target:3000000,  prev:4347009},
+  {n:'光昭',           sales:6455035,  target:8000000,  prev:10820104},
+  {n:'北関東工業',     sales:5966000,  target:1000000,  prev:7306828},
+  {n:'コイズミ照明',   sales:5410623,  target:3000000,  prev:1712769},
+  {n:'岩崎電気',       sales:5575812,  target:2200000,  prev:2825915},
+  {n:'シャープMJ',     sales:5204737,  target:8000000,  prev:8298404},
+  {n:'コジマ法人',     sales:4983733,  target:3000000,  prev:7570120},
+  {n:'東神電気',       sales:4319795,  target:7000000,  prev:5438138},
+].sort((a,b)=>b.sales-a.sales);
+
+const s15      = shiresaki.slice(0,15);
+const sTarget  = shiresaki.filter(s=>s.target>0).sort((a,b)=>b.sales-a.sales).slice(0,15);
+const sPrev    = shiresaki.filter(s=>s.prev>0).sort((a,b)=>b.sales-a.sales).slice(0,15);
+
+// ===== チャート生成 =====
+let charts = {};
+
+const scaleDefaults = (horizontal=false, pct=false, stacked=false) => ({
+  x: {
+    stacked,
+    ticks: { color:'#6b7280', font:{size:11}, maxRotation: horizontal?0:0, autoSkip: horizontal, minRotation:0 },
+    grid: { color:'rgba(0,0,0,0.06)' }
+  },
+  y: {
+    stacked,
+    ticks: { color:'#6b7280', font:{size:11}, ...(pct?{callback:v=>v+'%'}:{}) },
+    grid: { color:'rgba(0,0,0,0.06)' },
+    ...(pct ? {suggestedMax: 200} : {})
+  }
+});
+
+function makeChart(id, labels, datasets, opts={}) {
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+  charts[id] = new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      indexAxis: opts.horizontal ? 'y' : 'x',
+      plugins: {
+        legend: { display: false },
+        tooltip: { callbacks: { label: c => '  ' + fmt(c.raw) + (opts.pct?'%':'') } }
+      },
+      scales: scaleDefaults(opts.horizontal, opts.pct, opts.stacked)
+    }
+  });
+}
+
+// 2段ラベル（奇数番目を1段下げる）
+const labels2line = kyoten.map((k,i) => i%2===1 ? [' ', k.n] : k.n);
+
+function render(id) {
+  if (id==='kyoten') {
+    makeChart('kyotenChart', kyoten.map(k=>k.n), [
+      { label:'販売額', data:kyoten.map(k=>k.sales),  backgroundColor:'#2563ebcc', borderRadius:4 },
+      { label:'目標',   data:kyoten.map(k=>k.target), backgroundColor:'#05966966', borderRadius:4 },
+    ]);
+  } else if (id==='tanto') {
+    makeChart('tantoChart', tanto.map(t=>t.n), [
+      { label:'販売額', data:tanto.map(t=>t.sales), backgroundColor:'#7c3aedcc', borderRadius:4 },
+    ], { horizontal:true });
+  } else if (id==='target') {
+    const labs  = kyoten.map(k=>k.n);
+    const rates = kyoten.map(k=>k.target>0?Math.round(k.sales/k.target*100):0);
+    makeChart('targetChart', labs, [
+      { label:'達成率', data:rates, backgroundColor:rates.map(r=>r>=100?'#059669cc':'#dc2626cc'), borderRadius:4 },
+    ], { pct:true });
+  } else if (id==='lastyear') {
+    makeChart('lastyearChart', lastYearData.map(t=>t.n), [
+      { label:'今年', data:lastYearData.map(t=>t.sales), backgroundColor:'#2563ebcc', borderRadius:4 },
+      { label:'昨年', data:lastYearData.map(t=>t.prev),  backgroundColor:'#9ca3afcc', borderRadius:4 },
+    ], { horizontal:true });
+  } else if (id==='daily') {
+    makeChart('dailyChart', kyoten.map(k=>k.n), [
+      { label:'前売', data:kyoten.map(k=>k.mae), backgroundColor:'#2563ebcc', borderRadius:4 },
+      { label:'6日', data:kyoten.map(k=>k.d6),  backgroundColor:'#059669cc', borderRadius:4 },
+      { label:'7日', data:kyoten.map(k=>k.d7),  backgroundColor:'#d97706cc', borderRadius:4 },
+    ], { stacked:true });
+  } else if (id==='dailyKumi') {
+    makeChart('kumiChart', labels2line, [
+      { label:'6日組数', data:kyoten.map(k=>k.k6), backgroundColor:'#2563ebcc', borderRadius:4 },
+      { label:'7日組数', data:kyoten.map(k=>k.k7), backgroundColor:'#059669cc', borderRadius:4 },
+    ]);
+    makeChart('ninzuChart', labels2line, [
+      { label:'6日人数', data:kyoten.map(k=>k.p6), backgroundColor:'#7c3aedcc', borderRadius:4 },
+      { label:'7日人数', data:kyoten.map(k=>k.p7), backgroundColor:'#d97706cc', borderRadius:4 },
+    ]);
+    makeChart('tantoKumiChart', tantoDaily.map(t=>t.n), [
+      { label:'6日', data:tantoDaily.map(t=>t.k6), backgroundColor:'#2563ebcc', borderRadius:4 },
+      { label:'7日', data:tantoDaily.map(t=>t.k7), backgroundColor:'#059669cc', borderRadius:4 },
+    ], { horizontal:true });
+  } else if (id==='shiresaki') {
+    makeChart('shiresakiChart', s15.map(s=>s.n), [
+      { label:'販売額', data:s15.map(s=>s.sales), backgroundColor:'#2563ebcc', borderRadius:4 },
+    ], { horizontal:true });
+  } else if (id==='shiresakiTarget') {
+    makeChart('shiresakiTargetChart', sTarget.map(s=>s.n), [
+      { label:'販売額', data:sTarget.map(s=>s.sales),  backgroundColor:'#2563ebcc', borderRadius:4 },
+      { label:'目標',   data:sTarget.map(s=>s.target), backgroundColor:'#05966966', borderRadius:4 },
+    ], { horizontal:true });
+  } else if (id==='shiresakiLast') {
+    makeChart('shiresakiLastChart', sPrev.map(s=>s.n), [
+      { label:'今年', data:sPrev.map(s=>s.sales), backgroundColor:'#2563ebcc', borderRadius:4 },
+      { label:'昨年', data:sPrev.map(s=>s.prev),  backgroundColor:'#9ca3afcc', borderRadius:4 },
+    ], { horizontal:true });
+  }
+}
+
+function show(id, btn) {
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  btn.classList.add('active');
+  setTimeout(()=>render(id), 50);
+}
+
+// 初期描画
+setTimeout(()=>render('kyoten'), 100);
+</script>
+</body>
+</html>
